@@ -59,6 +59,18 @@ AHorror_ProjectCharacter::AHorror_ProjectCharacter()
 	FlashlightSpringArm->bEnableCameraRotationLag = true;
 	FlashlightSpringArm->CameraRotationLagSpeed = 8.5f;
 
+	// Crouch ayarlari
+	GetCharacterMovement()->NavAgentProps.bCanCrouch = true;
+	GetCharacterMovement()->SetCrouchedHalfHeight(45.0f);
+	GetCharacterMovement()->MaxWalkSpeedCrouched = 150.0f;
+}
+
+void AHorror_ProjectCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	DefaultCameraZ = FirstPersonCameraComponent->GetRelativeLocation().Z;
+	CrouchedCameraZ = DefaultCameraZ - 85.0f;
 }
 
 void AHorror_ProjectCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -83,12 +95,11 @@ void AHorror_ProjectCharacter::SetupPlayerInputComponent(UInputComponent* Player
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &AHorror_ProjectCharacter::StopSprinting);
 		}
 
-	// Sprinting
-	if (SprintAction)
-	{
-		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &AHorror_ProjectCharacter::StartSprinting);
-		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &AHorror_ProjectCharacter::StopSprinting);
-	}
+	// Crouching
+	if (CrouchAction)
+	    {
+		EnhancedInputComponent->BindAction(CrouchAction, ETriggerEvent::Started, this, &AHorror_ProjectCharacter::ToggleCrouch);
+	    }
 
 	// Flashlight & Interaction
 	if (InteractAction)
@@ -168,6 +179,12 @@ void AHorror_ProjectCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	// Handle crouch camera movement
+	float TargetZ = bIsCrouched ? CrouchedCameraZ : DefaultCameraZ;
+	FVector CurrentLoc = FirstPersonCameraComponent->GetRelativeLocation();
+	CurrentLoc.Z = FMath::FInterpTo(CurrentLoc.Z, TargetZ, DeltaTime, 10.0f);
+	FirstPersonCameraComponent->SetRelativeLocation(CurrentLoc);
+
 	// Handle stamina drain and regeneration
 	if (bIsSprinting && GetVelocity().SizeSquared() > 0.0f)
 	{
@@ -213,7 +230,14 @@ void AHorror_ProjectCharacter::Tick(float DeltaTime)
 		{
 			if (GetVelocity().SizeSquared() > 2500.0f)
 			{
-				TargetShake = bIsSprinting ? SprintCameraShake : WalkCameraShake;
+				if (bIsCrouched)
+				{
+					TargetShake = CrouchWalkCameraShake;
+				}
+				else
+				{
+					TargetShake = bIsSprinting ? SprintCameraShake : WalkCameraShake;
+				}
 			}
 			else
 			{
@@ -238,7 +262,7 @@ void AHorror_ProjectCharacter::Tick(float DeltaTime)
 
 void AHorror_ProjectCharacter::StartSprinting()
 {
-	if (bIsExhausted || CurrentStamina <= 0.0f) return;
+	if (bIsExhausted || CurrentStamina <= 0.0f || bIsCrouched) return;
 	{
 		bIsSprinting = true;
 		GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
@@ -296,5 +320,18 @@ void AHorror_ProjectCharacter::ToggleFlashlight()
 	if (EquippedFlashlight)
 	{
 		EquippedFlashlight->ToggleFlashlight();
+	}
+}
+
+void AHorror_ProjectCharacter::ToggleCrouch()
+{
+	if (bIsCrouched)
+	{
+		UnCrouch();
+	}
+	else
+	{
+		if (bIsSprinting) StopSprinting();
+		Crouch();
 	}
 }

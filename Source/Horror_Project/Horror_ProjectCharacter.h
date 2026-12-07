@@ -92,6 +92,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera Shake")
 	TSubclassOf<class UCameraShakeBase> SprintCameraShake;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera Shake")
+	TSubclassOf<class UCameraShakeBase> CrouchWalkCameraShake;
+
 	// Flashlight Ayarlari
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flashlight")
 	USpringArmComponent* FlashlightSpringArm;
@@ -105,11 +108,15 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	UInputAction* FlashlightAction;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+	UInputAction* CrouchAction;
+
 protected:
 
 	void Interact();
 	void DropItem();
 	void ToggleFlashlight();
+	void ToggleCrouch();
 
 protected:
 
@@ -150,6 +157,8 @@ protected:
 public:
 	AHorror_ProjectCharacter();
 
+
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 
 	/** Returns the first person mesh **/
@@ -168,5 +177,8 @@ private:
 
 
 	TSubclassOf<class UCameraShakeBase> CurrentCameraShake;
+
+	float DefaultCameraZ;
+	float CrouchedCameraZ;
 };
 
