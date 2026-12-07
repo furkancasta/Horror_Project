@@ -10,6 +10,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Door.h"
 #include "GameFramework/PlayerController.h"
+#include "DrawDebugHelpers.h"
 #include "Horror_Project.h"
 
 AHorror_ProjectCharacter::AHorror_ProjectCharacter()
@@ -253,7 +254,7 @@ void AHorror_ProjectCharacter::StopSprinting()
 void AHorror_ProjectCharacter::Interact()
 {
 	FVector Start = FirstPersonCameraComponent->GetComponentLocation();
-	FVector End = Start + (FirstPersonCameraComponent->GetForwardVector() * 175.0f);
+	FVector End = Start + (FirstPersonCameraComponent->GetForwardVector() * 220.0f);
 
 	FHitResult HitResult;
 	FCollisionQueryParams Params;
@@ -261,20 +262,22 @@ void AHorror_ProjectCharacter::Interact()
 
 	if (GetWorld()->LineTraceSingleByChannel(HitResult, Start, End, ECC_Visibility, Params))
 	{
-		// Fener kontrolu
+		// Fener kontrolu (220 birim mesafeye kadar alabilir)
 		if (AFlashlight* HitFlashlight = Cast<AFlashlight>(HitResult.GetActor()))
 		{
-			// el bossa feneri al
 			if (EquippedFlashlight == nullptr)
 			{
 				EquippedFlashlight = HitFlashlight;
 				EquippedFlashlight->PickUp(FlashlightSpringArm);
 			}
 		}
-		// Kapi kontrolu
+		// Kapi kontrolu (Sadece 170 birim ve daha yakindaysa acar)
 		else if (ADoor* HitDoor = Cast<ADoor>(HitResult.GetActor()))
 		{
-			HitDoor->ToggleDoor(GetActorLocation());
+			if (HitResult.Distance <= 170.0f)
+			{
+				HitDoor->ToggleDoor(GetActorLocation());
+			}
 		}
 	}
 }
