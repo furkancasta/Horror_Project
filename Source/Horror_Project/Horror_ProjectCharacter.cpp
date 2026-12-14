@@ -11,6 +11,7 @@
 #include "Door.h"
 #include "GameFramework/PlayerController.h"
 #include "DrawDebugHelpers.h"
+#include "SecurityMonitor.h"
 #include "Horror_Project.h"
 
 AHorror_ProjectCharacter::AHorror_ProjectCharacter()
@@ -301,6 +302,14 @@ void AHorror_ProjectCharacter::Interact()
 			if (HitResult.Distance <= 170.0f)
 			{
 				HitDoor->ToggleDoor(GetActorLocation());
+			}
+		}
+
+		else if (ASecurityMonitor* HitMonitor = Cast<ASecurityMonitor>(HitResult.GetActor()))
+		{
+			if (HitResult.Distance <= 170.0f)
+			{
+				HitMonitor->OpenMonitorUI();
 			}
 		}
 	}
